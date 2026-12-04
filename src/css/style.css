@@ -139,7 +139,8 @@ a.post-item:hover .post-item-title {
   }
 }
 
-article img {
+article img,
+article video {
   max-width: 100%;
   height: auto;
   display: block;

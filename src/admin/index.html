@@ -34,7 +34,7 @@
     background:#fff; border:1px solid rgba(12,14,17,.25); padding:.75rem; margin-bottom:.75rem;
   }
   .block-bar { display:flex; gap:1rem; justify-content:flex-end; margin-bottom:.5rem; font-size:13px; }
-  .block img { max-width:100%; display:block; }
+  .block img, .block video { max-width:100%; display:block; }
   .block .img-name { font-size:13px; opacity:.6; margin-top:.5rem; }
   .adders { display:flex; gap:1.5rem; margin:1rem 0 2rem; }
   .status { font-size:14px; margin-top:1rem; min-height:20px; }
@@ -82,7 +82,7 @@
   <div id="blocks"></div>
   <div class="adders">
     <button id="add-text">+ text block</button>
-    <button id="add-image">+ image block</button>
+    <button id="add-image">+ image / video block</button>
   </div>
 
   <button class="primary" id="publish">Publish</button>
@@ -93,7 +93,7 @@
   <div id="posts"><span class="muted">loading…</span></div>
 </div>
 
-<input type="file" id="file-input" accept="image/*" hidden>
+<input type="file" id="file-input" accept="image/*,video/*" hidden>
 
 <script>
 const OWNER = "nocellcoverage", REPO = "blog", BRANCH = "main";
@@ -139,9 +139,16 @@ function renderBlocks() {
       ta.oninput = () => (b.value = ta.value);
       div.appendChild(ta);
     } else {
-      const img = document.createElement("img");
-      img.src = b.dataUrl || b.existingPath || "";
-      div.appendChild(img);
+      let media;
+      if (b.type === "video") {
+        media = document.createElement("video");
+        media.controls = true;
+        media.src = b.previewUrl || b.existingPath || "";
+      } else {
+        media = document.createElement("img");
+        media.src = b.dataUrl || b.existingPath || "";
+      }
+      div.appendChild(media);
       const name = document.createElement("div"); name.className = "img-name";
       name.textContent = b.existingPath ? b.existingPath + " (already uploaded)" : (b.file ? b.file.name : "");
       div.appendChild(name);
@@ -155,15 +162,23 @@ function move(i, d) {
 }
 $("add-text").onclick = () => { blocks.push({ type: "text", value: "" }); renderBlocks(); };
 $("add-image").onclick = () => { pendingImageBlock = blocks.length; $("file-input").click(); };
+function readAsDataUrl(file) {
+  return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+}
 $("file-input").onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = "";
   if (!file) return;
-  // GIFs are uploaded untouched — canvas resizing would keep only the first frame
-  const isGif = file.type === "image/gif";
-  const dataUrl = isGif
-    ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); })
-    : await resizeImage(file);
-  blocks.splice(pendingImageBlock, 0, { type: "image", file, dataUrl, original: isGif });
+  if (file.size > 95 * 1024 * 1024) {
+    return setStatus("That file is over GitHub's ~100MB limit. Compress it, or host it on YouTube/Vimeo and link it in a text block.", true);
+  }
+  if (file.type.startsWith("video/")) {
+    blocks.splice(pendingImageBlock, 0, { type: "video", file, previewUrl: URL.createObjectURL(file) });
+  } else {
+    // GIFs are uploaded untouched — canvas resizing would keep only the first frame
+    const isGif = file.type === "image/gif";
+    const dataUrl = isGif ? await readAsDataUrl(file) : await resizeImage(file);
+    blocks.splice(pendingImageBlock, 0, { type: "image", file, dataUrl, original: isGif });
+  }
   renderBlocks();
 };
 
@@ -193,26 +208,26 @@ $("publish").onclick = async () => {
   try {
     const slug = editing ? editing.path.split("/").pop().replace(/\.md$/, "") : slugify($("title").value);
     // 1. upload new images
-    let imgIndex = 0, firstImage = null;
+    let mediaIndex = 0, firstImage = null;
     for (const b of blocks) {
-      if (b.type !== "image") continue;
-      if (b.existingPath) { firstImage = firstImage || b.existingPath; continue; }
-      imgIndex++;
+      if (b.type === "text") continue;
+      if (b.existingPath) { if (b.type === "image") firstImage = firstImage || b.existingPath; continue; }
+      mediaIndex++;
       const rand = Math.random().toString(36).slice(2, 6);
       let name, b64;
-      if (b.dataUrl && !b.original) { name = `${slug}-${rand}.jpg`; b64 = b.dataUrl.split(",")[1]; }
+      if (b.type === "image" && b.dataUrl && !b.original) { name = `${slug}-${rand}.jpg`; b64 = b.dataUrl.split(",")[1]; }
       else {
         name = `${slug}-${rand}-` + b.file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
-        b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.readAsDataURL(b.file); });
+        b64 = (await readAsDataUrl(b.file)).split(",")[1];
       }
-      setStatus(`Uploading image ${imgIndex}…`);
+      setStatus(`Uploading ${b.type} ${mediaIndex}…`);
       const resp = await fetch(API + "src/img/" + name, {
         method: "PUT", headers: headers(),
-        body: JSON.stringify({ message: "image: " + name, content: b64, branch: BRANCH }),
+        body: JSON.stringify({ message: b.type + ": " + name, content: b64, branch: BRANCH }),
       });
-      if (!resp.ok) throw new Error("image upload failed (" + resp.status + ")");
+      if (!resp.ok) throw new Error(b.type + " upload failed (" + resp.status + ")");
       b.existingPath = "/img/" + name;
-      firstImage = firstImage || b.existingPath;
+      if (b.type === "image") firstImage = firstImage || b.existingPath;
     }
     // 2. build markdown
     const esc = (s) => '"' + s.replace(/"/g, '\\"') + '"';
@@ -220,7 +235,11 @@ $("publish").onclick = async () => {
     if (firstImage) fm += `image: ${firstImage}\n`;
     if ($("description").value.trim()) fm += `description: ${esc($("description").value.trim())}\n`;
     fm += "---\n\n";
-    const body = blocks.map((b) => b.type === "text" ? b.value.trim() : `![](${b.existingPath})`).filter(Boolean).join("\n\n") + "\n";
+    const body = blocks.map((b) => {
+      if (b.type === "text") return b.value.trim();
+      if (b.type === "video") return `<video src="${b.existingPath}" controls playsinline preload="metadata"></video>`;
+      return `![](${b.existingPath})`;
+    }).filter(Boolean).join("\n\n") + "\n";
     // 3. commit post
     setStatus("Publishing post…");
     const path = editing ? editing.path : `src/posts/${slug}.md`;
@@ -288,6 +307,8 @@ async function loadForEdit(path) {
   blocks = [];
   for (const chunk of body.split(/\n{2,}/)) {
     const img = chunk.trim().match(/^!\[[^\]]*\]\(([^)]+)\)$/);
+    const vid = chunk.trim().match(/^<video src="([^"]+)"[^>]*><\/video>$/);
+    if (vid) { blocks.push({ type: "video", existingPath: vid[1] }); continue; }
     if (img) blocks.push({ type: "image", existingPath: img[1] });
     else if (chunk.trim()) {
       const last = blocks[blocks.length - 1];

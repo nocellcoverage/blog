@@ -26,11 +26,10 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      # PATH_PREFIX is needed while the site lives at nocellcoverage.github.io/blog/.
-      # When the custom domain (blog.nocellcoverage.xyz) is connected, change it to "/".
+      # Site serves at blog.nocellcoverage.xyz (domain root).
       - run: npx @11ty/eleventy --pathprefix "$PATH_PREFIX"
         env:
-          PATH_PREFIX: /blog/
+          PATH_PREFIX: /
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

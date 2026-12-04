@@ -158,8 +158,12 @@ $("add-image").onclick = () => { pendingImageBlock = blocks.length; $("file-inpu
 $("file-input").onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = "";
   if (!file) return;
-  const dataUrl = await resizeImage(file);
-  blocks.splice(pendingImageBlock, 0, { type: "image", file, dataUrl });
+  // GIFs are uploaded untouched — canvas resizing would keep only the first frame
+  const isGif = file.type === "image/gif";
+  const dataUrl = isGif
+    ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); })
+    : await resizeImage(file);
+  blocks.splice(pendingImageBlock, 0, { type: "image", file, dataUrl, original: isGif });
   renderBlocks();
 };
 
@@ -196,7 +200,7 @@ $("publish").onclick = async () => {
       imgIndex++;
       const rand = Math.random().toString(36).slice(2, 6);
       let name, b64;
-      if (b.dataUrl) { name = `${slug}-${rand}.jpg`; b64 = b.dataUrl.split(",")[1]; }
+      if (b.dataUrl && !b.original) { name = `${slug}-${rand}.jpg`; b64 = b.dataUrl.split(",")[1]; }
       else {
         name = `${slug}-${rand}-` + b.file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
         b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.readAsDataURL(b.file); });

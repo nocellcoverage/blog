@@ -83,6 +83,7 @@
   <div class="adders">
     <button id="add-text">+ text block</button>
     <button id="add-image">+ image / video block</button>
+    <button id="add-embed">+ video link</button>
   </div>
 
   <button class="primary" id="publish">Publish</button>
@@ -138,6 +139,17 @@ function renderBlocks() {
       ta.value = b.value; ta.placeholder = "Text…";
       ta.oninput = () => (b.value = ta.value);
       div.appendChild(ta);
+    } else if (b.type === "embed") {
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.placeholder = "YouTube or Vimeo link";
+      inp.value = b.url || "";
+      const note = document.createElement("div"); note.className = "img-name";
+      const update = () => {
+        b.url = inp.value.trim();
+        note.textContent = !b.url ? "" : embedUrl(b.url) ? "will embed as a player" : "not a YouTube/Vimeo link — will be posted as a plain link";
+      };
+      inp.oninput = update; update();
+      div.appendChild(inp); div.appendChild(note);
     } else {
       let media;
       if (b.type === "video") {
@@ -161,6 +173,14 @@ function move(i, d) {
   [blocks[i], blocks[j]] = [blocks[j], blocks[i]]; renderBlocks();
 }
 $("add-text").onclick = () => { blocks.push({ type: "text", value: "" }); renderBlocks(); };
+$("add-embed").onclick = () => { blocks.push({ type: "embed", url: "" }); renderBlocks(); };
+function embedUrl(url) {
+  let m = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{6,})/);
+  if (m) return "https://www.youtube-nocookie.com/embed/" + m[1];
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return "https://player.vimeo.com/video/" + m[1];
+  return null;
+}
 $("add-image").onclick = () => { pendingImageBlock = blocks.length; $("file-input").click(); };
 function readAsDataUrl(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
@@ -210,7 +230,7 @@ $("publish").onclick = async () => {
     // 1. upload new images
     let mediaIndex = 0, firstImage = null;
     for (const b of blocks) {
-      if (b.type === "text") continue;
+      if (b.type === "text" || b.type === "embed") continue;
       if (b.existingPath) { if (b.type === "image") firstImage = firstImage || b.existingPath; continue; }
       mediaIndex++;
       const rand = Math.random().toString(36).slice(2, 6);
@@ -237,6 +257,13 @@ $("publish").onclick = async () => {
     fm += "---\n\n";
     const body = blocks.map((b) => {
       if (b.type === "text") return b.value.trim();
+      if (b.type === "embed") {
+        if (!b.url) return "";
+        const eu = embedUrl(b.url);
+        return eu
+          ? `<iframe class="video-embed" src="${eu}" title="Video player" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+          : `[${b.url}](${b.url})`;
+      }
       if (b.type === "video") return `<video src="${b.existingPath}" controls playsinline preload="metadata"></video>`;
       return `![](${b.existingPath})`;
     }).filter(Boolean).join("\n\n") + "\n";
@@ -308,7 +335,9 @@ async function loadForEdit(path) {
   for (const chunk of body.split(/\n{2,}/)) {
     const img = chunk.trim().match(/^!\[[^\]]*\]\(([^)]+)\)$/);
     const vid = chunk.trim().match(/^<video src="([^"]+)"[^>]*><\/video>$/);
+    const emb = chunk.trim().match(/^<iframe class="video-embed" src="([^"]+)"[^>]*><\/iframe>$/);
     if (vid) { blocks.push({ type: "video", existingPath: vid[1] }); continue; }
+    if (emb) { blocks.push({ type: "embed", url: emb[1] }); continue; }
     if (img) blocks.push({ type: "image", existingPath: img[1] });
     else if (chunk.trim()) {
       const last = blocks[blocks.length - 1];

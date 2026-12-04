@@ -11,6 +11,29 @@ layout: layouts/base.njk
   <button class="share" data-url="{{ site.url }}{{ page.url }}" data-title="{{ title }}">share</button>
 </p>
 
+{% set newerPost = collections.posts | getPreviousCollectionItem %}
+{% set olderPost = collections.posts | getNextCollectionItem %}
+{% if newerPost or olderPost %}
+<nav class="post-nav">
+  <div>
+    {% if olderPost %}
+    <a href="{{ olderPost.url }}">
+      <span class="post-nav-label">&larr; Previous</span>
+      <span class="post-nav-title">{{ olderPost.data.title }}</span>
+    </a>
+    {% endif %}
+  </div>
+  <div class="post-nav-next">
+    {% if newerPost %}
+    <a href="{{ newerPost.url }}">
+      <span class="post-nav-label">Next &rarr;</span>
+      <span class="post-nav-title">{{ newerPost.data.title }}</span>
+    </a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+
 <dialog id="share-dialog">
   <div class="share-head">
     <span>Share this post</span>

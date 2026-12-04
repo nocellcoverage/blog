@@ -1,0 +1,80 @@
+---
+layout: layouts/base.njk
+---
+<article>
+  <h1>{{ title }}</h1>
+  <time datetime="{{ page.date | isoDate }}">{{ page.date | isoDate }}</time>
+  {{ content | safe }}
+</article>
+<p class="back">
+  <a href="/">&larr; index</a>
+  <button class="share" data-url="{{ site.url }}{{ page.url }}" data-title="{{ title }}">share</button>
+</p>
+
+<dialog id="share-dialog">
+  <div class="share-head">
+    <span>Share this post</span>
+    <button class="share-close" aria-label="Close">&times;</button>
+  </div>
+  <div class="share-card{% if image %} has-image{% endif %}">
+    {% if image %}<img src="{{ image }}" alt="">{% endif %}
+    <div class="share-card-text">
+      <span class="share-site">{{ site.title }}</span>
+      <span class="share-title">{{ title }}</span>
+      {% if description %}<span class="share-desc">{{ description }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="share-actions">
+    <button id="share-copy">
+      <span class="share-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+      <span class="share-label">Copy link</span>
+    </button>
+    <a href="https://x.com/intent/post?text={{ title | urlencode }}&url={{ (site.url + page.url) | urlencode }}" target="_blank" rel="noopener">
+      <span class="share-tile share-glyph">X</span>
+      <span class="share-label">X</span>
+    </a>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ (site.url + page.url) | urlencode }}" target="_blank" rel="noopener">
+      <span class="share-tile share-glyph">in</span>
+      <span class="share-label">LinkedIn</span>
+    </a>
+    <a href="mailto:?subject={{ title | urlencode }}&body={{ (site.url + page.url) | urlencode }}">
+      <span class="share-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg></span>
+      <span class="share-label">Email</span>
+    </a>
+    <button id="share-more" hidden>
+      <span class="share-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>
+      <span class="share-label">More</span>
+    </button>
+  </div>
+</dialog>
+
+<script>
+  const shareBtn = document.querySelector("button.share");
+  const dialog = document.getElementById("share-dialog");
+  const url = shareBtn.dataset.url;
+  const title = shareBtn.dataset.title;
+
+  shareBtn.addEventListener("click", () => dialog.showModal());
+  dialog.querySelector(".share-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
+  const copyBtn = document.getElementById("share-copy");
+  const copyLabel = copyBtn.querySelector(".share-label");
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      copyLabel.textContent = "Copied";
+      setTimeout(() => (copyLabel.textContent = "Copy link"), 1500);
+    } catch {
+      copyLabel.textContent = url;
+    }
+  });
+
+  const moreBtn = document.getElementById("share-more");
+  if (navigator.share) {
+    moreBtn.hidden = false;
+    moreBtn.addEventListener("click", () => navigator.share({ title, url }).catch(() => {}));
+  }
+</script>

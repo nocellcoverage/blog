@@ -1,0 +1,17 @@
+---
+layout: layouts/base.njk
+---
+<ul class="post-list">
+  {% for post in collections.posts %}
+  <li>
+    <a class="post-item" href="{{ post.url }}">
+      <span class="post-item-text">
+        <span class="post-item-title">{{ post.data.title }}</span>
+        {% if post.data.description %}<span class="post-item-desc">{{ post.data.description }}</span>{% endif %}
+        <time datetime="{{ post.date | isoDate }}">{{ post.date | isoDate }}</time>
+      </span>
+      {% if post.data.image %}<img class="post-item-thumb" src="{{ post.data.image }}" alt="" loading="lazy">{% endif %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>

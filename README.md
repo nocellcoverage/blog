@@ -2,7 +2,11 @@
 
 Minimal Eleventy blog for `blog.nocellcoverage.xyz`.
 
-## Writing a post
+## Posting portal (the easy way)
+
+`/admin/` on the live site is a compose page: title, date, description, then text and image blocks in any order, with edit and delete for existing posts. It publishes by committing to this repo as you, so it needs a one-time GitHub token — the page itself walks through creating one. The token stays in that browser's localStorage.
+
+## Writing a post (the file way)
 
 Create a markdown file in `src/posts/`:
 

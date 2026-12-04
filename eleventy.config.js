@@ -10,6 +10,9 @@ export default function (eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/css");
   eleventyConfig.addPassthroughCopy("src/img");
   eleventyConfig.addPassthroughCopy("src/fonts");
+  eleventyConfig.addPassthroughCopy("src/admin");
+  // admin page is plain HTML+JS, not a template
+  eleventyConfig.ignores.add("src/admin/**");
 
   // All markdown files in src/posts/ become posts
   eleventyConfig.addCollection("posts", (collectionApi) =>

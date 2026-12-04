@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>posting portal — NOCELLCOVERAGE</title>
+<style>
+  :root { --bg:#e7eaf3; --ink:#0c0e11; --body:#3a4353; }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body {
+    margin:0 auto; padding:3rem 1.25rem 5rem; max-width:600px;
+    font-family:Georgia, serif; font-size:16px; line-height:24px; color:var(--body);
+  }
+  h1,h2 { font-family:"Times New Roman",Times,serif; font-weight:400; color:var(--ink); line-height:1.2; }
+  h1 { font-size:26px; margin:0 0 2rem; }
+  h2 { font-size:20px; margin:3rem 0 1rem; }
+  label { display:block; font-size:13px; margin-bottom:4px; opacity:.7; }
+  input[type=text], input[type=date], textarea {
+    width:100%; font:inherit; color:var(--ink); background:#fff;
+    border:1px solid rgba(12,14,17,.25); padding:.5rem .6rem; margin-bottom:1rem;
+  }
+  textarea { min-height:120px; resize:vertical; margin-bottom:0; }
+  button {
+    font:inherit; color:var(--ink); background:none; border:none; padding:0;
+    cursor:pointer; text-decoration:underline; text-underline-offset:2px;
+  }
+  button.primary {
+    text-decoration:none; background:var(--ink); color:#fff; padding:.5rem 1.1rem;
+  }
+  button:disabled { opacity:.4; cursor:default; }
+  .block {
+    background:#fff; border:1px solid rgba(12,14,17,.25); padding:.75rem; margin-bottom:.75rem;
+  }
+  .block-bar { display:flex; gap:1rem; justify-content:flex-end; margin-bottom:.5rem; font-size:13px; }
+  .block img { max-width:100%; display:block; }
+  .block .img-name { font-size:13px; opacity:.6; margin-top:.5rem; }
+  .adders { display:flex; gap:1.5rem; margin:1rem 0 2rem; }
+  .status { font-size:14px; margin-top:1rem; min-height:20px; }
+  .status.err { color:#8a1f1f; }
+  .post-row { display:flex; justify-content:space-between; gap:1rem; padding:.6rem 0; border-bottom:1px solid rgba(12,14,17,.15); }
+  .post-row .actions { display:flex; gap:1rem; flex-shrink:0; }
+  .muted { opacity:.6; font-size:14px; }
+  #setup ol { padding-left:1.2rem; }
+  #setup li { margin-bottom:.5rem; }
+  a { color:var(--ink); }
+  .topline { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:2rem; }
+  .topline h1 { margin:0; }
+</style>
+</head>
+<body>
+<div id="setup" hidden>
+  <h1>Posting portal — setup</h1>
+  <p>This page publishes to the blog by committing to the GitHub repo as you. It needs a token, created once:</p>
+  <ol>
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+    <li>Name: <em>blog portal</em>. Expiration: 1 year.</li>
+    <li>Repository access → <em>Only select repositories</em> → <strong>nocellcoverage/blog</strong></li>
+    <li>Permissions → Repository permissions → <strong>Contents</strong> → <em>Read and write</em></li>
+    <li>Generate, copy the token, paste it here:</li>
+  </ol>
+  <input type="text" id="token-input" placeholder="github_pat_...">
+  <button class="primary" id="token-save">Save</button>
+  <p class="muted">Stored only in this browser (localStorage). Nothing works without it; repeat on another device.</p>
+</div>
+
+<div id="app" hidden>
+  <div class="topline">
+    <h1>Posting portal</h1>
+    <button id="signout" class="muted">forget token</button>
+  </div>
+
+  <h2 id="composer-heading">New post</h2>
+  <label>Title</label>
+  <input type="text" id="title">
+  <label>Date</label>
+  <input type="date" id="date">
+  <label>Description (one line, for link previews — optional)</label>
+  <input type="text" id="description">
+
+  <div id="blocks"></div>
+  <div class="adders">
+    <button id="add-text">+ text block</button>
+    <button id="add-image">+ image block</button>
+  </div>
+
+  <button class="primary" id="publish">Publish</button>
+  <button id="cancel-edit" hidden>cancel edit</button>
+  <div class="status" id="status"></div>
+
+  <h2>Posts</h2>
+  <div id="posts"><span class="muted">loading…</span></div>
+</div>
+
+<input type="file" id="file-input" accept="image/*" hidden>
+
+<script>
+const OWNER = "nocellcoverage", REPO = "blog", BRANCH = "main";
+const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem("blog_portal_token") || "";
+let blocks = [];          // {type:"text", value} | {type:"image", file?, dataUrl?, existingPath?}
+let editing = null;       // {path, sha} when editing an existing post
+let pendingImageBlock = null;
+
+function headers() {
+  return { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" };
+}
+function b64encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+function b64decode(b64) {
+  const bin = atob(b64.replace(/\n/g, ""));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function slugify(s) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "post";
+}
+function setStatus(msg, err) {
+  const el = $("status"); el.textContent = msg; el.className = "status" + (err ? " err" : "");
+}
+
+/* ---------- blocks UI ---------- */
+function renderBlocks() {
+  const wrap = $("blocks"); wrap.innerHTML = "";
+  blocks.forEach((b, i) => {
+    const div = document.createElement("div"); div.className = "block";
+    const bar = document.createElement("div"); bar.className = "block-bar";
+    [["↑", () => move(i, -1)], ["↓", () => move(i, 1)], ["remove", () => { blocks.splice(i, 1); renderBlocks(); }]]
+      .forEach(([t, fn]) => { const btn = document.createElement("button"); btn.textContent = t; btn.onclick = fn; bar.appendChild(btn); });
+    div.appendChild(bar);
+    if (b.type === "text") {
+      const ta = document.createElement("textarea");
+      ta.value = b.value; ta.placeholder = "Text…";
+      ta.oninput = () => (b.value = ta.value);
+      div.appendChild(ta);
+    } else {
+      const img = document.createElement("img");
+      img.src = b.dataUrl || b.existingPath || "";
+      div.appendChild(img);
+      const name = document.createElement("div"); name.className = "img-name";
+      name.textContent = b.existingPath ? b.existingPath + " (already uploaded)" : (b.file ? b.file.name : "");
+      div.appendChild(name);
+    }
+    wrap.appendChild(div);
+  });
+}
+function move(i, d) {
+  const j = i + d; if (j < 0 || j >= blocks.length) return;
+  [blocks[i], blocks[j]] = [blocks[j], blocks[i]]; renderBlocks();
+}
+$("add-text").onclick = () => { blocks.push({ type: "text", value: "" }); renderBlocks(); };
+$("add-image").onclick = () => { pendingImageBlock = blocks.length; $("file-input").click(); };
+$("file-input").onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file) return;
+  const dataUrl = await resizeImage(file);
+  blocks.splice(pendingImageBlock, 0, { type: "image", file, dataUrl });
+  renderBlocks();
+};
+
+/* resize to max 1600px wide JPEG; falls back to original file if the browser can't decode it */
+function resizeImage(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+/* ---------- publish ---------- */
+$("publish").onclick = async () => {
+  if (!$("title").value.trim()) return setStatus("Needs a title.", true);
+  if (!blocks.length) return setStatus("Add at least one block.", true);
+  $("publish").disabled = true;
+  try {
+    const slug = editing ? editing.path.split("/").pop().replace(/\.md$/, "") : slugify($("title").value);
+    // 1. upload new images
+    let imgIndex = 0, firstImage = null;
+    for (const b of blocks) {
+      if (b.type !== "image") continue;
+      if (b.existingPath) { firstImage = firstImage || b.existingPath; continue; }
+      imgIndex++;
+      const rand = Math.random().toString(36).slice(2, 6);
+      let name, b64;
+      if (b.dataUrl) { name = `${slug}-${rand}.jpg`; b64 = b.dataUrl.split(",")[1]; }
+      else {
+        name = `${slug}-${rand}-` + b.file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+        b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result.split(",")[1]); r.readAsDataURL(b.file); });
+      }
+      setStatus(`Uploading image ${imgIndex}…`);
+      const resp = await fetch(API + "src/img/" + name, {
+        method: "PUT", headers: headers(),
+        body: JSON.stringify({ message: "image: " + name, content: b64, branch: BRANCH }),
+      });
+      if (!resp.ok) throw new Error("image upload failed (" + resp.status + ")");
+      b.existingPath = "/img/" + name;
+      firstImage = firstImage || b.existingPath;
+    }
+    // 2. build markdown
+    const esc = (s) => '"' + s.replace(/"/g, '\\"') + '"';
+    let fm = `---\ntitle: ${esc($("title").value.trim())}\ndate: ${$("date").value}\n`;
+    if (firstImage) fm += `image: ${firstImage}\n`;
+    if ($("description").value.trim()) fm += `description: ${esc($("description").value.trim())}\n`;
+    fm += "---\n\n";
+    const body = blocks.map((b) => b.type === "text" ? b.value.trim() : `![](${b.existingPath})`).filter(Boolean).join("\n\n") + "\n";
+    // 3. commit post
+    setStatus("Publishing post…");
+    const path = editing ? editing.path : `src/posts/${slug}.md`;
+    const payload = { message: (editing ? "edit: " : "post: ") + $("title").value.trim(), content: b64encode(fm + body), branch: BRANCH };
+    if (editing) payload.sha = editing.sha;
+    const resp = await fetch(API + path, { method: "PUT", headers: headers(), body: JSON.stringify(payload) });
+    if (!resp.ok) throw new Error("publish failed (" + resp.status + ")");
+    setStatus("Published. The site rebuilds in about a minute.");
+    resetComposer(); loadPosts();
+  } catch (err) {
+    setStatus(err.message + (("" + err.message).includes("401") ? " — token may be wrong or expired." : ""), true);
+  }
+  $("publish").disabled = false;
+};
+
+function resetComposer() {
+  blocks = []; editing = null; renderBlocks();
+  $("title").value = ""; $("description").value = "";
+  $("date").value = new Date().toISOString().slice(0, 10);
+  $("composer-heading").textContent = "New post";
+  $("cancel-edit").hidden = true;
+}
+$("cancel-edit").onclick = () => { resetComposer(); setStatus(""); };
+
+/* ---------- existing posts ---------- */
+async function loadPosts() {
+  const wrap = $("posts");
+  try {
+    const resp = await fetch(API + "src/posts?ref=" + BRANCH, { headers: headers() });
+    if (!resp.ok) throw new Error("couldn't list posts (" + resp.status + ")");
+    const files = (await resp.json()).filter((f) => f.name.endsWith(".md"));
+    wrap.innerHTML = files.length ? "" : '<span class="muted">no posts yet</span>';
+    for (const f of files) {
+      const row = document.createElement("div"); row.className = "post-row";
+      const label = document.createElement("span"); label.textContent = f.name;
+      const actions = document.createElement("div"); actions.className = "actions";
+      const editBtn = document.createElement("button"); editBtn.textContent = "edit";
+      editBtn.onclick = () => loadForEdit(f.path);
+      const delBtn = document.createElement("button"); delBtn.textContent = "delete";
+      delBtn.onclick = async () => {
+        if (!confirm("Delete " + f.name + "? This removes it from the site.")) return;
+        const meta = await (await fetch(API + f.path + "?ref=" + BRANCH, { headers: headers() })).json();
+        const resp = await fetch(API + f.path, {
+          method: "DELETE", headers: headers(),
+          body: JSON.stringify({ message: "delete: " + f.name, sha: meta.sha, branch: BRANCH }),
+        });
+        setStatus(resp.ok ? "Deleted. Site rebuilds in about a minute." : "Delete failed.", !resp.ok);
+        loadPosts();
+      };
+      actions.append(editBtn, delBtn); row.append(label, actions); wrap.appendChild(row);
+    }
+  } catch (err) { wrap.innerHTML = '<span class="muted">' + err.message + "</span>"; }
+}
+
+async function loadForEdit(path) {
+  const meta = await (await fetch(API + path + "?ref=" + BRANCH, { headers: headers() })).json();
+  const raw = b64decode(meta.content);
+  const m = raw.match(/^---\n([\s\S]*?)\n---\n*/);
+  const fmText = m ? m[1] : "";
+  const body = m ? raw.slice(m[0].length) : raw;
+  const get = (k) => { const r = fmText.match(new RegExp("^" + k + ":\\s*(.*)$", "m")); return r ? r[1].replace(/^"|"$/g, "").replace(/\\"/g, '"') : ""; };
+  $("title").value = get("title");
+  $("date").value = get("date");
+  $("description").value = get("description");
+  blocks = [];
+  for (const chunk of body.split(/\n{2,}/)) {
+    const img = chunk.trim().match(/^!\[[^\]]*\]\(([^)]+)\)$/);
+    if (img) blocks.push({ type: "image", existingPath: img[1] });
+    else if (chunk.trim()) {
+      const last = blocks[blocks.length - 1];
+      if (last && last.type === "text") last.value += "\n\n" + chunk.trim();
+      else blocks.push({ type: "text", value: chunk.trim() });
+    }
+  }
+  editing = { path, sha: meta.sha };
+  $("composer-heading").textContent = "Editing: " + path.split("/").pop();
+  $("cancel-edit").hidden = false;
+  renderBlocks(); setStatus(""); window.scrollTo(0, 0);
+}
+
+/* ---------- token / boot ---------- */
+$("token-save").onclick = () => {
+  token = $("token-input").value.trim();
+  if (!token) return;
+  localStorage.setItem("blog_portal_token", token);
+  boot();
+};
+$("signout").onclick = () => { localStorage.removeItem("blog_portal_token"); token = ""; boot(); };
+function boot() {
+  $("setup").hidden = !!token;
+  $("app").hidden = !token;
+  if (token) { resetComposer(); loadPosts(); }
+}
+boot();
+</script>
+</body>
+</html>

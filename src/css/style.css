@@ -82,15 +82,16 @@ time {
 .site-header nav a:hover { color: var(--hi); }
 
 .site-title { display: inline-flex; align-items: center; gap: 10px; }
+.site-title .anim { height: 13px; width: auto; }
 .site-title img { height: 13px; width: auto; display: block; }
-.site-title .glyphs { color: var(--ink); font-size: 13px; font-weight: 500; }
+.site-title .glyphs { color: var(--ink); font-size: 12px; letter-spacing: .05em; }
 
 .info {
   position: fixed;
   top: var(--topbar);
   left: 0;
   bottom: 0;
-  width: 360px;
+  width: 440px;
   padding: 10px 16px 20px;
   border-right: 1px solid var(--rule);
   overflow: auto;
@@ -103,16 +104,20 @@ time {
 
 .label { font-style: italic; color: var(--ink2); line-height: 18px; }
 
-.info .links { display: flex; flex-direction: column; }
-.info .links a { text-decoration: none; line-height: 19px; }
-.info .links a:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--ink2); }
+.row { display: flex; gap: 14px; }
+.row .rl { flex: 0 0 128px; font-size: 12.5px; }
+.row .rc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+
+.links { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.links a { text-decoration: none; line-height: 19px; }
+.links a:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--ink2); }
 
 .info .bio { margin: 0; line-height: 19px; }
 
 .credit { font-style: italic; color: var(--ink2); font-size: 12.5px; line-height: 1.35; margin: 0; }
 
 .post-index { display: flex; flex-direction: column; }
-.post-index a { text-decoration: none; line-height: 19px; }
+.post-index a { text-decoration: none; line-height: 19px; font-size: 12.5px; }
 .post-index a:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--ink2); }
 .post-index a.current { color: var(--hi); }
 
@@ -140,7 +145,7 @@ time {
 .rsslink { font-size: 12.5px; }
 
 main {
-  margin-left: 392px;
+  margin-left: 472px;
   max-width: 600px;
   padding: calc(var(--topbar) + 34px) 1.25rem 5rem;
 }

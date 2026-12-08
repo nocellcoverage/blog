@@ -23,9 +23,8 @@ html {
 }
 
 body {
-  margin: 0 auto;
-  padding: calc(var(--topbar) + 34px) 1.25rem 5rem;
-  max-width: 600px;
+  margin: 0;
+  padding: 0;
   font-family: var(--serif);
   font-size: 13px;
   line-height: 1.4;
@@ -85,6 +84,66 @@ time {
 .site-title { display: inline-flex; align-items: center; gap: 10px; }
 .site-title img { height: 13px; width: auto; display: block; }
 .site-title .glyphs { color: var(--ink); font-size: 13px; font-weight: 500; }
+
+.info {
+  position: fixed;
+  top: var(--topbar);
+  left: 0;
+  bottom: 0;
+  width: 360px;
+  padding: 10px 16px 20px;
+  border-right: 1px solid var(--rule);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info hr { margin: 0; width: 100%; }
+
+.label { font-style: italic; color: var(--ink2); line-height: 18px; }
+
+.info .links { display: flex; flex-direction: column; }
+.info .links a { text-decoration: none; line-height: 19px; }
+.info .links a:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--ink2); }
+
+.info .bio { margin: 0; line-height: 19px; }
+
+.credit { font-style: italic; color: var(--ink2); font-size: 12.5px; line-height: 1.35; margin: 0; }
+
+.signup { display: flex; gap: 8px; }
+.signup input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--hi);
+  background: var(--imgbg);
+  border: 1px solid var(--rule);
+  padding: 5px 8px;
+}
+.signup input::placeholder { color: var(--ink2); }
+.signup button {
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--rule);
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.signup button:hover { color: var(--hi); border-color: var(--ink2); }
+
+.rsslink { font-size: 12.5px; }
+
+main {
+  margin-left: 392px;
+  max-width: 600px;
+  padding: calc(var(--topbar) + 34px) 1.25rem 5rem;
+}
+
+@media (max-width: 980px) {
+  .info { position: static; width: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding-top: calc(var(--topbar) + 10px); }
+  main { margin-left: 0; padding-top: 20px; }
+}
 
 .post-list {
   list-style: none;

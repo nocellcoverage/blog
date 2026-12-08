@@ -334,7 +334,7 @@ async function loadPosts() {
           const emailBody = excerpt + "\n\nRead the full post:\n" + url;
           const full = title + "\n\n" + stripMd(bodyMd) + "\n\n" + url;
           try { await navigator.clipboard.writeText(full); } catch (e) {}
-          location.href = "mailto:newsletters@mg.buttondown.email?subject=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(emailBody);
+          window.open("https://mail.google.com/mail/?view=cm&fs=1&to=" + encodeURIComponent("newsletters@mg.buttondown.email") + "&su=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(emailBody), "_blank");
           setStatus("Email draft opened: excerpt + link, addressed to Buttondown. Full post text is on your clipboard if you want it instead. Send from your registered email address.");
         } catch (err) { setStatus("Couldn't build email: " + err.message, true); }
       };

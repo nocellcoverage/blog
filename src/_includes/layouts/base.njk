@@ -42,6 +42,13 @@
     <p class="bio">NOCELLCOVERAGE is an experimental studio creating physical artifacts that hold space for contemplation and shared human experience. Combining physical and digital media, the studio investigates how digital tools can preserve and reinterpret our relationship with the material world. Its projects function as ongoing studies in preservation, perception, and participation.</p>
     <p class="credit">Mozilla Creative Futures Counterstructures Artist in Residence 2025. Created with love, Matt Faller.</p>
     <hr>
+    <span class="label">&#x273C; Posts</span>
+    <nav class="post-index">
+      {%- for post in collections.posts %}
+      <a href="{{ post.url }}"{% if page.url == post.url %} class="current"{% endif %}>&#x22EF; {{ post.data.title }}</a>
+      {%- endfor %}
+    </nav>
+    <hr>
     <span class="label">Mailing List</span>
     <p class="credit">New posts by email, occasionally.</p>
     <form class="signup" action="https://buttondown.com/api/emails/embed-subscribe/nocellcoverage" method="post" target="_blank">

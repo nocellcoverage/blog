@@ -111,6 +111,11 @@ time {
 
 .credit { font-style: italic; color: var(--ink2); font-size: 12.5px; line-height: 1.35; margin: 0; }
 
+.post-index { display: flex; flex-direction: column; }
+.post-index a { text-decoration: none; line-height: 19px; }
+.post-index a:hover { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--ink2); }
+.post-index a.current { color: var(--hi); }
+
 .signup { display: flex; gap: 8px; }
 .signup input {
   flex: 1;

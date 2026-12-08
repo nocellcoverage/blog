@@ -155,6 +155,12 @@ main {
   main { margin-left: 0; padding-top: 20px; }
 }
 
+.post-head { display: flex; justify-content: space-between; align-items: center; }
+.post-head .label { line-height: 18px; }
+.post-close { text-decoration: none; font-size: 14px; line-height: 18px; color: var(--ink2); padding: 0 2px; }
+.post-close:hover { color: var(--hi); }
+hr.tight { margin: 10px 0 2rem; }
+
 .post-list {
   list-style: none;
   padding: 0;

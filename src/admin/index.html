@@ -317,7 +317,28 @@ async function loadPosts() {
         setStatus(resp.ok ? "Deleted. Site rebuilds in about a minute." : "Delete failed.", !resp.ok);
         loadPosts();
       };
-      actions.append(editBtn, delBtn); row.append(label, actions); wrap.appendChild(row);
+      const emailBtn = document.createElement("button"); emailBtn.textContent = "email";
+      emailBtn.onclick = async () => {
+        try {
+          const meta = await (await fetch(API + f.path + "?ref=" + BRANCH, { headers: headers() })).json();
+          const raw = b64decode(meta.content.replace(/\n/g, ""));
+          const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+          const fm = m ? m[1] : ""; const bodyMd = m ? m[2] : raw;
+          const tm = fm.match(/^title:\s*(.*)$/m);
+          const title = tm ? tm[1].replace(/^"|"$/g, "").replace(/\\"/g, '"') : f.name.replace(/\.md$/, "");
+          const url = "https://blog.nocellcoverage.xyz/" + f.name.replace(/\.md$/, "") + "/";
+          const stripMd = (t) => t.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]*)\]\(([^)]*)\)/g, "$1").trim();
+          const paras = bodyMd.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+          const firstPara = paras.find((x) => !x.startsWith("![") && !x.startsWith("<") && !x.startsWith("#")) || "";
+          const excerpt = stripMd(firstPara);
+          const emailBody = excerpt + "\n\nRead the full post:\n" + url;
+          const full = title + "\n\n" + stripMd(bodyMd) + "\n\n" + url;
+          try { await navigator.clipboard.writeText(full); } catch (e) {}
+          location.href = "mailto:newsletters@mg.buttondown.email?subject=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(emailBody);
+          setStatus("Email draft opened: excerpt + link, addressed to Buttondown. Full post text is on your clipboard if you want it instead. Send from your registered email address.");
+        } catch (err) { setStatus("Couldn't build email: " + err.message, true); }
+      };
+      actions.append(editBtn, emailBtn, delBtn); row.append(label, actions); wrap.appendChild(row);
     }
   } catch (err) { wrap.innerHTML = '<span class="muted">' + err.message + "</span>"; }
 }

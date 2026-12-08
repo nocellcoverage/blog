@@ -82,9 +82,9 @@ time {
 .site-header nav a:hover { color: var(--hi); }
 
 .site-title { display: inline-flex; align-items: center; gap: 10px; }
-.site-title .anim { height: 13px; width: auto; }
+.site-title .anim { height: 23px; width: auto; image-rendering: pixelated; }
 .site-title img { height: 13px; width: auto; display: block; }
-.site-title .glyphs { color: var(--ink); font-size: 12px; letter-spacing: .05em; }
+.rl svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
 
 .info {
   position: fixed;

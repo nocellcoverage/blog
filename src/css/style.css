@@ -1,27 +1,22 @@
-/* Type specs pulled from native.works/writing (placeholder, per Matt):
-   - headings: Times New Roman, ~26px, weight 400
-   - body: "Items Text" (Schick Toikka) on the original — Georgia is its
-     designated fallback and stands in here. To use a licensed face later,
-     uncomment the @font-face below, drop the files in /fonts/, and it
-     takes over automatically (it's already first in the body font stack). */
-
-/*
-@font-face {
-  font-family: "Items Text";
-  src: url("/fonts/ItemsText-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-*/
+/* NOCELLCOVERAGE blog — styled to match nocellcoverage.xyz (dark build):
+   EB Garamond 13px, #1C1C1C ground, #BBBBBB ink, hairline rules. */
 
 :root {
-  --bg: #e7eaf3;
-  --ink: #0c0e11;
-  --body: #3a4353;
+  --bg: #1C1C1C;
+  --ink: #BBBBBB;
+  --ink2: #868481;
+  --hi: #F2F1EE;
+  --rule: #3C3B3A;
+  --imgbg: #292928;
+  --serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --topbar: 37px;
 }
 
 * { box-sizing: border-box; }
+
+*::-webkit-scrollbar { width: 5px; height: 5px; }
+*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar-thumb { background: #3C3B3A; border-radius: 3px; }
 
 html {
   background: var(--bg);
@@ -29,54 +24,67 @@ html {
 
 body {
   margin: 0 auto;
-  padding: 3rem 1.25rem 5rem;
+  padding: calc(var(--topbar) + 34px) 1.25rem 5rem;
   max-width: 600px;
-  font-family: "Items Text", Georgia, serif;
-  font-size: 16px;
-  line-height: 24px;
+  font-family: var(--serif);
+  font-size: 13px;
+  line-height: 1.4;
   font-weight: 400;
-  color: var(--body);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3 {
-  font-family: "Times New Roman", Times, serif;
-  font-weight: 400;
-  color: var(--ink);
-  line-height: 1.2;
+  font-family: var(--serif);
+  font-weight: 500;
+  color: var(--hi);
+  line-height: 1.25;
   margin: 2rem 0 0.5rem;
 }
 
-h1 { font-size: 26px; }
-h2 { font-size: 22px; }
-h3 { font-size: 18px; }
+h1 { font-size: 17px; }
+h2 { font-size: 15px; }
+h3 { font-size: 13px; }
 
 a {
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 2px;
+  text-decoration-color: var(--rule);
 }
 
+a:hover { color: var(--hi); text-decoration-color: var(--ink2); }
+
 time {
-  color: var(--body);
-  opacity: 0.6;
-  font-size: 14px;
+  color: var(--ink2);
+  font-style: italic;
+  font-size: 12.5px;
 }
 
 .site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  height: var(--topbar);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 3rem;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 0;
 }
 
 .site-header a { text-decoration: none; }
-.site-header nav a { margin-left: 1rem; opacity: 0.6; }
+.site-header nav a { margin-left: 1rem; color: var(--ink); font-size: 13px; }
+.site-header nav a:hover { color: var(--hi); }
 
-.site-title {
-  font-family: "Times New Roman", Times, serif;
-  font-size: 18px;
-  color: var(--ink);
-}
+.site-title { display: inline-flex; align-items: center; gap: 10px; }
+.site-title img { height: 13px; width: auto; display: block; }
+.site-title .glyphs { color: var(--ink); font-size: 13px; font-weight: 500; }
 
 .post-list {
   list-style: none;
@@ -85,7 +93,7 @@ time {
 }
 
 .post-list li {
-  border-bottom: 1px solid rgba(12, 14, 17, 0.15);
+  border-bottom: 1px solid var(--rule);
 }
 
 a.post-item {
@@ -93,7 +101,7 @@ a.post-item {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1.25rem;
-  padding: 1.25rem 0;
+  padding: 1.1rem 0;
   text-decoration: none;
 }
 
@@ -104,19 +112,21 @@ a.post-item {
 }
 
 .post-item-title {
-  font-family: "Times New Roman", Times, serif;
-  font-size: 22px;
-  line-height: 1.2;
-  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.25;
+  color: var(--hi);
 }
 
 a.post-item:hover .post-item-title {
   text-decoration: underline;
   text-underline-offset: 2px;
+  text-decoration-color: var(--ink2);
 }
 
 .post-item-desc {
-  color: var(--body);
+  color: var(--ink);
 }
 
 .post-item-text time {
@@ -130,6 +140,7 @@ a.post-item:hover .post-item-title {
   object-fit: cover;
   flex-shrink: 0;
   margin-top: 0.25rem;
+  background: var(--imgbg);
 }
 
 @media (max-width: 480px) {
@@ -145,12 +156,14 @@ article video {
   height: auto;
   display: block;
   margin: 1.5rem 0;
+  background: var(--imgbg);
 }
 
 article figcaption,
 article img + em {
-  font-size: 14px;
-  opacity: 0.6;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink2);
 }
 
 article h1 { margin-top: 0; margin-bottom: 0.25rem; }
@@ -159,12 +172,13 @@ article > time { display: block; margin-bottom: 2rem; }
 blockquote {
   margin: 1.5rem 0;
   padding-left: 1rem;
-  border-left: 2px solid var(--ink);
+  border-left: 1px solid var(--ink2);
+  color: var(--ink);
 }
 
 hr {
   border: none;
-  border-top: 1px solid rgba(12, 14, 17, 0.2);
+  border-top: 1px solid var(--rule);
   margin: 2.5rem 0;
 }
 
@@ -180,13 +194,13 @@ hr {
   gap: 1rem;
   margin-top: 1.5rem;
   padding-top: 1.25rem;
-  border-top: 1px solid rgba(12, 14, 17, 0.15);
+  border-top: 1px solid var(--rule);
 }
 
 .post-nav a { text-decoration: none; display: block; }
-.post-nav-label { display: block; font-size: 13px; color: var(--body); opacity: 0.6; margin-bottom: 2px; }
-.post-nav-title { font-family: "Times New Roman", Times, serif; font-size: 18px; color: var(--ink); }
-.post-nav a:hover .post-nav-title { text-decoration: underline; text-underline-offset: 2px; }
+.post-nav-label { display: block; font-size: 12.5px; font-style: italic; color: var(--ink2); margin-bottom: 2px; }
+.post-nav-title { font-family: var(--serif); font-weight: 500; font-size: 14px; color: var(--hi); }
+.post-nav a:hover .post-nav-title { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: var(--ink2); }
 .post-nav-next { text-align: right; }
 
 article .video-embed {
@@ -206,27 +220,29 @@ button.share {
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
+  text-decoration-color: var(--rule);
 }
 
-/* share dialog — geometry measured from Substack's share modal,
-   colors mapped to this site's palette */
+button.share:hover { color: var(--hi); }
+
+/* share dialog — Substack-measured geometry, mapped to the dark palette */
 
 #share-dialog {
-  background: #fbfbfd;
-  color: var(--ink);
-  border: none;
+  background: #232322;
+  color: var(--hi);
+  border: 1px solid var(--rule);
   border-radius: 20px;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
   padding: 24px;
   max-width: 440px;
   width: calc(100vw - 2.5rem);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 15px;
+  font-family: var(--serif);
+  font-size: 14px;
   line-height: 1.4;
 }
 
 #share-dialog::backdrop {
-  background: rgba(12, 14, 17, 0.4);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 #share-dialog [hidden] {
@@ -238,29 +254,31 @@ button.share {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--hi);
 }
 
 .share-close {
   font: inherit;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 400;
   line-height: 1;
-  color: var(--ink);
-  opacity: 0.6;
+  color: var(--ink2);
   background: none;
   border: none;
   padding: 0;
   cursor: pointer;
 }
 
+.share-close:hover { color: var(--hi); }
+
 .share-card {
   position: relative;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--bg);
+  background: var(--imgbg);
+  border: 1px solid var(--rule);
   margin-bottom: 20px;
 }
 
@@ -280,7 +298,7 @@ button.share {
   right: 0;
   bottom: 0;
   padding: 48px 16px 16px;
-  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.45));
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.6));
   color: #fff;
 }
 
@@ -290,27 +308,31 @@ button.share {
 
 .share-site {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   margin-bottom: 4px;
-  opacity: 0.9;
+  color: var(--ink);
 }
 
+.share-card.has-image .share-site { color: rgba(255, 255, 255, 0.85); }
+
 .share-title {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
 }
 
 .share-desc {
-  font-size: 13px;
-  opacity: 0.85;
+  font-size: 12.5px;
+  color: var(--ink);
   margin-top: 2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.share-card.has-image .share-desc { color: rgba(255, 255, 255, 0.85); }
 
 .share-actions {
   display: flex;
@@ -338,7 +360,8 @@ button.share {
   width: 64px;
   height: 64px;
   border-radius: 20px;
-  background: var(--bg);
+  background: var(--imgbg);
+  border: 1px solid var(--rule);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -346,7 +369,7 @@ button.share {
 
 .share-actions button:hover .share-tile,
 .share-actions a:hover .share-tile {
-  background: #dde1ee;
+  background: #3C3B3A;
 }
 
 .share-tile svg {
@@ -364,13 +387,15 @@ button.share {
 }
 
 .share-glyph {
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .share-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--ink2);
 }
 
 @media (max-width: 420px) {

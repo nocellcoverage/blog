@@ -100,7 +100,7 @@ time {
   gap: 12px;
 }
 
-.info hr { margin: 0; width: 100%; }
+.info hr { margin: 12px 0; width: 100%; } /* was margin: 0 — blog's original tighter spacing, pre parent-match (2026-12-09) */
 
 .label { font-style: italic; color: var(--ink2); line-height: 18px; }
 

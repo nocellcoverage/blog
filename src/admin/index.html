@@ -69,10 +69,7 @@
 <div id="app" hidden>
   <div class="topline">
     <h1>Posting portal</h1>
-    <span style="display:flex; gap:1.25rem;">
-      <a class="muted" href="transcribe/">transcriber</a>
-      <button id="signout" class="muted">forget token</button>
-    </span>
+    <button id="signout" class="muted">forget token</button>
   </div>
 
   <h2 id="composer-heading">New post</h2>
@@ -384,26 +381,10 @@ $("token-save").onclick = () => {
   boot();
 };
 $("signout").onclick = () => { localStorage.removeItem("blog_portal_token"); token = ""; boot(); };
-/* Pick up a draft handed over by /admin/transcribe/ (same-origin localStorage) */
-function importTranscriberDraft() {
-  try {
-    const raw = localStorage.getItem("transcribe_draft");
-    if (!raw) return;
-    localStorage.removeItem("transcribe_draft");
-    const d = JSON.parse(raw);
-    if (d.title) $("title").value = d.title;
-    if (Array.isArray(d.blocks)) {
-      blocks = d.blocks.filter((b) => b && b.type === "text" && typeof b.value === "string");
-      renderBlocks();
-    }
-    if (blocks.length) setStatus("Draft loaded from the transcriber — add images or publish when ready.");
-  } catch (e) {}
-}
-
 function boot() {
   $("setup").hidden = !!token;
   $("app").hidden = !token;
-  if (token) { resetComposer(); importTranscriberDraft(); loadPosts(); }
+  if (token) { resetComposer(); loadPosts(); }
 }
 boot();
 </script>

@@ -230,6 +230,11 @@ $("publish").onclick = async () => {
   $("publish").disabled = true;
   try {
     const slug = editing ? editing.path.split("/").pop().replace(/\.md$/, "") : slugify($("title").value);
+    // 0. a new post must not collide with an existing filename
+    if (!editing) {
+      const check = await fetch(API + `src/posts/${slug}.md?ref=` + BRANCH, { headers: headers() });
+      if (check.ok) throw new Error(`A post named "${slug}" already exists — edit it from the list below, or change this title.`);
+    }
     // 1. upload new images
     let mediaIndex = 0, firstImage = null;
     for (const b of blocks) {
@@ -276,7 +281,9 @@ $("publish").onclick = async () => {
     const payload = { message: (editing ? "edit: " : "post: ") + $("title").value.trim(), content: b64encode(fm + body), branch: BRANCH };
     if (editing) payload.sha = editing.sha;
     const resp = await fetch(API + path, { method: "PUT", headers: headers(), body: JSON.stringify(payload) });
-    if (!resp.ok) throw new Error("publish failed (" + resp.status + ")");
+    if (!resp.ok) throw new Error(resp.status === 422
+      ? "A post with this filename already exists — edit it from the list below, or change this title."
+      : "publish failed (" + resp.status + ")");
     setStatus("Published. The site rebuilds in about a minute.");
     resetComposer(); loadPosts();
   } catch (err) {
